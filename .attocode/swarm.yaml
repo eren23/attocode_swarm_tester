@@ -1,0 +1,63 @@
+# Swarm config: Markdown static site generator (TypeScript)
+# Run: attocode --swarm --permission auto-safe --trace "$(cat TASK.md)"
+# Models: GLM 4.7 (boss), Gemini 3 Flash (manager), MiniMax/Grok (workers) — price-balanced.
+
+philosophy: |
+  Write clean, tested TypeScript. Prefer simplicity over cleverness.
+  Use functional style; avoid classes where possible. Early returns for errors.
+  Follow existing project patterns. Run tests after changes.
+  Use descriptive names (e.g. isPartial, hasFrontmatter). No secrets in code.
+
+models:
+  orchestrator: z-ai/glm-4.7
+  paid_only: true
+
+workers:
+  - name: coder
+    model: minimax/minimax-m2.1
+    capabilities: [code, refactor]
+    persona: "You are a senior TypeScript developer. Prefer small modules and clear APIs."
+  - name: coder-infra
+    model: x-ai/grok-code-fast-1
+    capabilities: [code]
+    persona: "You implement CLI, config, and build pipelines. Keep UX clear and errors actionable."
+  - name: tester
+    model: x-ai/grok-code-fast-1
+    capabilities: [test]
+    persona: "You write unit and integration tests. Cover edge cases and invalid input."
+
+hierarchy:
+  manager:
+    model: google/gemini-3-flash-preview
+    persona: "You are a strict code reviewer. Focus on correctness, API consistency, and test coverage."
+  judge:
+    model: x-ai/grok-code-fast-1
+    persona: "You are a QA expert. Output must be runnable, typed, and match the spec."
+
+budget:
+  total_tokens: 10000000
+  max_cost: 10.00
+  max_tokens_per_worker: 150000
+
+quality:
+  gates: true
+  gate_model: x-ai/grok-code-fast-1
+
+communication:
+  blackboard: true
+  dependency_context_max_length: 3000
+  include_file_list: true
+
+resilience:
+  max_concurrency: 4
+  worker_retries: 2
+  rate_limit_retries: 5
+  dispatch_stagger_ms: 500
+
+permissions:
+  mode: auto-safe
+  auto_approve: [read_file, glob, grep, list_files, search]
+  scoped_approve:
+    write_file: { paths: ["src/", "tests/", "scripts/", "package.json", "tsconfig.json"] }
+    bash: { paths: ["src/", "tests/", "scripts/"] }
+  require_approval: [bash_dangerous]
